@@ -1,0 +1,16 @@
+name: v0.3.0 movement prototype
+on:
+  push:
+    branches: [develop/v0.3.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  movement:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test movement behavior oracle
+        run: python3 -m unittest discover -s movement -p 'test_*.py' -v
