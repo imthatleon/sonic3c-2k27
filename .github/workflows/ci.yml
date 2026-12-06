@@ -1,0 +1,43 @@
+name: Genteel build and patch tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test patch tools
+        run: python3 -m unittest discover -s tests -v
+      - name: Fetch pinned Genteel source
+        run: |
+          git init vendor/genteel
+          git -C vendor/genteel remote add origin https://github.com/segin/genteel.git
+          git -C vendor/genteel fetch --depth=1 origin 961e73cb5643f504e4898cd76b708607299c267a
+          git -C vendor/genteel checkout --detach FETCH_HEAD
+      - name: Build headless emulator
+        working-directory: vendor/genteel
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable build --locked --release --no-default-features
+      - name: Run original synthetic ROM
+        run: |
+          mkdir -p build
+          python3 tools/smoke_rom.py build/smoke.bin
+          set -o pipefail
+          vendor/genteel/target/release/genteel --headless 120 --screenshot build/smoke.png build/smoke.bin | tee build/smoke.log
+          test -s build/smoke.png
+          cp vendor/genteel/target/release/genteel build/genteel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genteel-linux-smoke
+          path: |
+            build/genteel
+            build/smoke.png
+            build/smoke.log
+          if-no-files-found: error

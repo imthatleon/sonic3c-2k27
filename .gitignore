@@ -1,0 +1,13 @@
+/roms/
+/build/
+/dist/
+/vendor/
+*.bin
+*.mdrom
+*.gen
+*.smd
+*.sav
+*.state
+*.state.*
+*.srm
+__pycache__/
